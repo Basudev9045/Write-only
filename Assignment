@@ -1,0 +1,58 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+# Load both datasets
+trader_df = pd.read_csv("historical_data.csv")
+sentiment_df = pd.read_csv("fear_greed_index.csv")
+
+# Show first few rows
+print(trader_df.head())
+print(sentiment_df.head())
+# Convert date columns
+trader_df['date'] = pd.to_datetime(trader_df['date'])
+sentiment_df['date'] = pd.to_datetime(sentiment_df['date'])
+# Merge on date
+merged_df = pd.merge(trader_df, sentiment_df, on='date', how='inner')
+
+# Example columns after merge: ['date', 'volume', 'price', 'open_interest', 'sentiment_value']
+print(merged_df.head())
+trader_columns = ['volume', 'open_interest', 'price']
+sentiment_column = 'sentiment_value'
+# Compute Pearson correlation
+correlations = merged_df[trader_columns + [sentiment_column]].corr()
+print(correlations[sentiment_column])
+plt.figure(figsize=(10, 4))
+plt.plot(merged_df['date'], merged_df[sentiment_column], label='Sentiment')
+plt.plot(merged_df['date'], merged_df['volume'], label='Volume', alpha=0.7)
+plt.legend()
+plt.title('Trader Behavior (Volume) vs Market Sentiment')
+plt.show()
+
+# Scatter plot for one metric
+plt.figure(figsize=(5,5))
+plt.scatter(merged_df['volume'], merged_df[sentiment_column])
+plt.xlabel('Volume')
+plt.ylabel('Sentiment')
+plt.title('Correlation between Volume and Sentiment')
+plt.show()
+window = 30
+rolling_corr = merged_df['volume'].rolling(window).corr(merged_df[sentiment_column])
+
+plt.figure(figsize=(10,4))
+plt.plot(merged_df['date'], rolling_corr)
+plt.title(f'{window}-day Rolling Correlation between Volume and Sentiment')
+plt.xlabel('Date')
+plt.ylabel('Correlation')
+plt.show()
+from sklearn.linear_model import LinearRegression
+
+# Reshape data for sklearn
+X = merged_df[['volume']]
+y = merged_df[sentiment_column]
+
+model = LinearRegression()
+model.fit(X, y)
+
+print("Coefficient:", model.coef_[0])
+print("Intercept:", model.intercept_)
+print("R^2 Score:", model.score(X, y))
